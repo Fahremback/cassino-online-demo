@@ -6,13 +6,13 @@ const path=require("node:path");
 const root=__dirname;
 const pages=["index.html","arcade/index.html"];
 const read=p=>fs.readFileSync(path.join(root,p),"utf8");
-test("all nine catalog entries reference local games and unique illustrations",()=>{
+test("all twelve catalog entries reference local games and unique illustrations",()=>{
  const lobby=read("index.html"),arcade=read("arcade/index.html");
  const entries=[...lobby.matchAll(/(?:<button|<a) class="game-card[^"]*"[^>]*data-catalog-item[^>]*>/g)];
- assert.equal(entries.length,9);
+ assert.equal(entries.length,12);
  const images=[...lobby.matchAll(/<img class="(?:original|arcade)-cover-img" src="([^"]+)"/g)].map(m=>m[1]);
- assert.equal(images.length,9);
- assert.equal(new Set(images).size,9);
+ assert.equal(images.length,12);
+ assert.equal(new Set(images).size,12);
  for(const file of images){
   const svg=read(file);
   assert.match(svg,/<svg\b/);

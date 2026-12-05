@@ -28,6 +28,45 @@
  function plinko(rows=10,rng=randomInt){if(!Number.isInteger(rows)||rows<1||rows>16)throw new RangeError('rows');const path=Array.from({length:rows},()=>rng(2));return {path,bin:path.reduce((a,b)=>a+b,0)};}
  const symbols=['♛','◆','7','♣','★','●'];
  function reels(rng=randomInt){return Array.from({length:5},()=>symbols[rng(symbols.length)]);}
- const api={randomInt,shuffle,deck,handScore,natural,blackjackOutcome,blackjackDeal,baccScore,bankerDraws,baccarat,andarBahar,keno,plinko,reels,symbols};
+ function rankValue(card){
+   const index=ranks.indexOf(card?.rank);
+   if(index<0||!suits.includes(card?.suit))throw new RangeError('Carta inválida');
+   return index===0?14:index+1;
+ }
+ function classifyPoker(hand){
+   if(!Array.isArray(hand)||hand.length!==5)throw new RangeError('São necessárias cinco cartas');
+   const values=hand.map(rankValue).sort((a,b)=>a-b);
+   if(new Set(hand.map(c=>c.rank+c.suit)).size!==5)throw new RangeError('Cartas duplicadas');
+   const counts=[...new Set(values)].map(v=>values.filter(x=>x===v).length).sort((a,b)=>b-a);
+   const flush=hand.every(c=>c.suit===hand[0].suit);
+   const straight=new Set(values).size===5&&(values[4]-values[0]===4||values.join(',')==='2,3,4,5,14');
+   if(straight&&flush)return values.join(',')==='10,11,12,13,14'?'royal':'straight-flush';
+   if(counts[0]===4)return 'four';
+   if(counts[0]===3&&counts[1]===2)return 'full-house';
+   if(flush)return 'flush';
+   if(straight)return 'straight';
+   if(counts[0]===3)return 'three';
+   if(counts[0]===2&&counts[1]===2)return 'two-pair';
+   if(counts[0]===2)return 'pair';
+   return 'high-card';
+ }
+ function replacePoker(hand,shoe,indices){
+   classifyPoker(hand);
+   if(!Array.isArray(shoe)||!Array.isArray(indices)||new Set(indices).size!==indices.length||indices.some(i=>!Number.isInteger(i)||i<0||i>4)||shoe.length<indices.length)throw new RangeError('Troca inválida');
+   const all=hand.concat(shoe);all.forEach(rankValue);
+   if(new Set(all.map(c=>c.rank+c.suit)).size!==all.length)throw new RangeError('Cartas duplicadas');
+   const next=hand.slice(),remaining=shoe.slice();
+   for(const i of indices)next[i]=remaining.pop();
+   return {hand:next,remaining,classification:classifyPoker(next)};
+ }
+ function compareCards(first,second){
+   const a=rankValue(first),b=rankValue(second);
+   return b>a?'higher':b<a?'lower':'equal';
+ }
+ function tripleDice(rng=randomInt){
+   const values=Array.from({length:3},()=>{const n=rng(6);if(!Number.isInteger(n)||n<0||n>5)throw new RangeError('Amostra inválida');return n+1;});
+   return {values,total:values.reduce((a,b)=>a+b,0),pattern:['three','pair','distinct'][new Set(values).size-1]};
+ }
+ const api={randomInt,shuffle,deck,handScore,natural,blackjackOutcome,blackjackDeal,baccScore,bankerDraws,baccarat,andarBahar,keno,plinko,reels,symbols,classifyPoker,replacePoker,compareCards,tripleDice};
  if(typeof module!=='undefined')module.exports=api;else root.ArcadeEngine=api;
 })(globalThis);

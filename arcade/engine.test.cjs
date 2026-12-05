@@ -21,3 +21,44 @@ test('baccarat third-card tableau and natural stop',()=>{assert.equal(e.bankerDr
 test('andar bahar stops on the first matching rank',()=>{const r=e.andarBahar([{rank:'A'},{rank:'K'},{rank:'A'},{rank:'A'}]);assert.equal(r.winner,'Bahar');assert.equal(r.count,2);});
 test('keno draws ten unique numbers and rejects invalid choices',()=>{const r=e.keno([1,2,3],()=>0);assert.equal(new Set(r.drawn).size,10);assert.equal(r.hits,[1,2,3].filter(n=>r.drawn.includes(n)).length);assert.throws(()=>e.keno([1,1]));});
 test('plinko bins and reel symbols',()=>{assert.equal(e.plinko(10,()=>1).bin,10);assert.deepEqual(e.reels(()=>0),Array(5).fill(e.symbols[0]));});
+test('five-card poker recognizes all ten hand classes, including ace-low straight',()=>{
+ const c=(r,s='♠')=>({rank:r,suit:s});
+ const hand=(...cards)=>cards;
+ const fixtures=[
+  ['royal',hand(c('A'),c('K'),c('Q'),c('J'),c('10'))],
+  ['straight-flush',hand(c('A'),c('2'),c('3'),c('4'),c('5'))],
+  ['four',hand(c('A'),c('A','♥'),c('A','♦'),c('A','♣'),c('2'))],
+  ['full-house',hand(c('3'),c('3','♥'),c('3','♦'),c('2'),c('2','♣'))],
+  ['flush',hand(c('A'),c('3'),c('6'),c('8'),c('K'))],
+  ['straight',hand(c('A'),c('2','♥'),c('3'),c('4'),c('5'))],
+  ['three',hand(c('3'),c('3','♥'),c('3','♦'),c('2'),c('K'))],
+  ['two-pair',hand(c('3'),c('3','♥'),c('2','♦'),c('2'),c('K'))],
+  ['pair',hand(c('3'),c('3','♥'),c('6'),c('2'),c('K'))],
+  ['high-card',hand(c('A'),c('3','♥'),c('6'),c('8'),c('K'))]
+ ];
+ for(const [kind,cards] of fixtures)assert.equal(e.classifyPoker(cards),kind);
+ assert.throws(()=>e.classifyPoker(Array(5).fill(c('A'))));
+});
+test('poker replacement preserves kept cards and the original deck',()=>{
+ const d=e.deck(()=>0), hand=d.slice(0,5), shoe=d.slice(5);
+ const r=e.replacePoker(hand,shoe,[0,3]);
+ assert.equal(r.remaining.length,45);assert.deepEqual(r.hand[1],hand[1]);assert.deepEqual(r.hand[4],hand[4]);
+ assert.equal(new Set(r.hand.concat(r.remaining).map(c=>c.rank+c.suit)).size,50);
+ assert.equal(shoe.length,47);assert.throws(()=>e.replacePoker(hand,shoe,[2,2]));
+});
+test('high-low compares aces high and equal ranks independent of suit',()=>{
+ const c=(rank,suit='♠')=>({rank,suit});
+ assert.equal(e.compareCards(c('K'),c('A')),'higher');
+ assert.equal(e.compareCards(c('A'),c('2')),'lower');
+ assert.equal(e.compareCards(c('Q'),c('Q','♥')),'equal');
+ assert.throws(()=>e.compareCards(c('X'),c('A')));
+});
+test('three dice cover all 216 ordered outcomes and classify patterns',()=>{
+ const counts={three:0,pair:0,distinct:0},sums=Array(19).fill(0);
+ for(let a=0;a<6;a++)for(let b=0;b<6;b++)for(let c=0;c<6;c++){
+  const n=[a,b,c],r=e.tripleDice(()=>n.shift());counts[r.pattern]++;sums[r.total]++;
+ }
+ assert.deepEqual(counts,{three:6,pair:90,distinct:120});
+ assert.equal(sums[3],1);assert.equal(sums[18],1);assert.equal(sums[10],27);assert.equal(sums[11],27);
+ assert.throws(()=>e.tripleDice(()=>6));
+});

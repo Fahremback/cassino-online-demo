@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270">
+  <rect width="480" height="270" fill="#4a3e4e"/>
+  <g fill="#dcd5dd" stroke="#a39aaf" stroke-width="2">
+   <rect x="87" y="83" width="92" height="92" rx="15" transform="rotate(-9 133 129)"/>
+   <rect x="194" y="68" width="92" height="92" rx="15"/>
+   <rect x="301" y="83" width="92" height="92" rx="15" transform="rotate(9 347 129)"/>
+  </g>
+  <g fill="#554865">
+   <circle cx="113" cy="109" r="7"/><circle cx="153" cy="149" r="7"/>
+   <circle cx="218" cy="91" r="7"/><circle cx="262" cy="91" r="7"/><circle cx="240" cy="114" r="7"/><circle cx="218" cy="137" r="7"/><circle cx="262" cy="137" r="7"/>
+   <circle cx="326" cy="108" r="7"/><circle cx="368" cy="150" r="7"/><circle cx="347" cy="129" r="7"/>
+  </g>
+  <path d="M160 205h160" stroke="#c8b3c9" stroke-width="3" stroke-linecap="round"/>
+  <g fill="#c8b3c9" font-family="Arial,sans-serif" font-size="16" text-anchor="middle"><text x="240" y="230">3 × 6</text></g>
+ </svg>
