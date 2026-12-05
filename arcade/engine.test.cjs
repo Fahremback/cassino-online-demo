@@ -18,6 +18,14 @@ test('blackjack alternating deal ends immediately on a natural',()=>{
  assert.equal(r.ended,true);
 });
 test('baccarat third-card tableau and natural stop',()=>{assert.equal(e.bankerDraws(3,8),false);assert.equal(e.bankerDraws(3,7),true);assert.equal(e.bankerDraws(6,null),false);assert.equal(e.bankerDraws(6,7),true);const r=e.baccarat([{val:4},{val:4},{val:4},{val:3},{val:9}]);assert.equal(r.p.length,2);assert.equal(r.b.length,2);assert.equal(r.winner,'Jogador');});
+test('baccarat alternates initial cards and follows the third-card rule',()=>{
+ const shoe=[1,2,3,1,8,5].map(val=>({val}));
+ const r=e.baccarat(shoe);
+ assert.deepEqual(r.p.map(c=>c.val),[1,3,8]);
+ assert.deepEqual(r.b.map(c=>c.val),[2,1]);
+ assert.equal(r.winner,'Banca');
+ assert.equal(shoe.length,6);
+});
 test('andar bahar stops on the first matching rank',()=>{const r=e.andarBahar([{rank:'A'},{rank:'K'},{rank:'A'},{rank:'A'}]);assert.equal(r.winner,'Bahar');assert.equal(r.count,2);});
 test('keno draws ten unique numbers and rejects invalid choices',()=>{const r=e.keno([1,2,3],()=>0);assert.equal(new Set(r.drawn).size,10);assert.equal(r.hits,[1,2,3].filter(n=>r.drawn.includes(n)).length);assert.throws(()=>e.keno([1,1]));});
 test('plinko bins and reel symbols',()=>{assert.equal(e.plinko(10,()=>1).bin,10);assert.deepEqual(e.reels(()=>0),Array(5).fill(e.symbols[0]));});

@@ -79,6 +79,8 @@ test("arcade: desktop and mobile navigation, twelve interactive games, no browse
   await until(()=>run("document.readyState==='complete'&&!!window.ArcadeEngine&&document.querySelector('#actions button')!==null"));
   assert.equal(await run("document.title"),"OrbitVale Bet | Arcade gratuito");
   assert.equal(await run("document.querySelectorAll('.tile').length"),9);
+  assert.ok(await run("document.querySelector('#game').getBoundingClientRect().right<=document.querySelector('#arcade-catalog').getBoundingClientRect().left"),"desktop table and library must be side by side");
+  assert.equal(await run("document.querySelector('.library-link').getAttribute('href')"),"#arcade-catalog");
   await until(()=>run("document.querySelectorAll('.tile img').length===9&&Array.from(document.querySelectorAll('.tile img')).every(img=>img.complete&&img.naturalWidth>0)"));
   for(const key of ["blackjack","baccarat","andar","keno","plinko","slots","poker","highlow","triple"]){
    await run("location.hash="+JSON.stringify(key));
@@ -115,6 +117,7 @@ test("arcade: desktop and mobile navigation, twelve interactive games, no browse
   }
   await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await pause(150);
+  assert.ok(await run("document.querySelector('#game').getBoundingClientRect().bottom<=document.querySelector('#arcade-catalog').getBoundingClientRect().top"),"mobile table must precede library");
   assert.ok(await run("document.documentElement.scrollWidth<=390"),"mobile must not overflow");
   await call("Emulation.setDeviceMetricsOverride",{width:320,height:844,deviceScaleFactor:1,mobile:true});
   await pause(80);
@@ -147,6 +150,9 @@ test("arcade: desktop and mobile navigation, twelve interactive games, no browse
   await call("Page.navigate",{url:origin+"/arcade/#slots"});
   await until(()=>run("document.title==='OrbitVale Bet | Arcade gratuito'&&!!window.OrbitValeSession&&document.querySelector('#actions button')!==null"));
   assert.ok(await run("document.querySelector('[data-session-play]').inert"));
+  await run("document.querySelector('.tile[data-game=poker]').click()");
+  await until(()=>run("document.querySelector('.tile[data-game=poker]').getAttribute('aria-pressed')==='true'"));
+  assert.equal(await run("document.activeElement.id"),"session-state");
   const before=await run("document.querySelector('#result').textContent");
   await run("document.querySelector('#actions button').click()");
   assert.equal(await run("document.querySelector('#result').textContent"),before);
