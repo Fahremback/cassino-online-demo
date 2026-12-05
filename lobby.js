@@ -36,6 +36,12 @@ document.querySelectorAll('a[href="#originals"],a[href="#external"]').forEach(li
 renderCatalog();
 document.querySelectorAll(".game-card[data-game]").forEach(card => {
   card.addEventListener("click", () => {
+    if(globalThis.OrbitValeSession&&!globalThis.OrbitValeSession.canPlay()){
+      const status=document.getElementById("session-state");
+      status.scrollIntoView({block:"center"});
+      status.focus({preventScroll:true});
+      return;
+    }
     const panel=document.getElementById("game-panel");
     panel.scrollIntoView({block:"start"});
     document.getElementById("choice").focus({preventScroll:true});

@@ -121,6 +121,9 @@ test("arcade: desktop and mobile navigation, six interactive games, no browser e
   await run("document.querySelector('#session-pause').click()");
   assert.ok(await run("document.querySelector('[data-session-play]').inert"));
   assert.ok(await run("!window.OrbitValeSession.canPlay()"));
+  assert.equal(await run("document.querySelector('[data-session-play]').getAttribute('aria-disabled')"),"true");
+  await run("document.querySelector('.game-card[data-game=dice]').click()");
+  assert.equal(await run("document.activeElement.id"),"session-state");
   await run("document.querySelector('#play').click()");
   assert.equal(await run("document.querySelector('#session-rounds').textContent"),"0");
   await call("Page.navigate",{url:origin+"/arcade/#slots"});
