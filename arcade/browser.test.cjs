@@ -39,6 +39,23 @@ test("arcade: desktop and mobile navigation, six interactive games, no browser e
   const links=await run("Array.from(document.querySelectorAll('.arcade-cards a'),a=>a.getAttribute('href'))");
   assert.deepEqual(links,["arcade/#blackjack","arcade/#baccarat","arcade/#andar","arcade/#keno","arcade/#plinko","arcade/#slots"]);
   assert.equal(await run("document.querySelectorAll('.arcade-cover-img').length"),3);
+  assert.equal(await run("document.querySelectorAll('[data-catalog-item]:not([hidden])').length"),9);
+  await run("document.querySelector('[data-category=cards]').click()");
+  assert.equal(await run("document.querySelectorAll('[data-catalog-item]:not([hidden])').length"),3);
+  assert.ok(await run("document.querySelector('#originals').hidden"));
+  assert.equal(await run("document.querySelector('#catalog-count').textContent"),"3 jogos disponíveis");
+  await run("document.querySelector('a[href=\\'#originals\\']').click()");
+  assert.equal(await run("document.querySelectorAll('[data-catalog-item]:not([hidden])').length"),9);
+  await run("document.querySelector('[data-category=numbers]').click()");
+  await run("document.querySelector('#game-search').value='números';document.querySelector('#game-search').dispatchEvent(new Event('input'))");
+  assert.equal(await run("document.querySelectorAll('[data-catalog-item]:not([hidden])').length"),1);
+  await run("document.querySelector('#game-search').value='inexistente';document.querySelector('#game-search').dispatchEvent(new Event('input'))");
+  assert.equal(await run("document.querySelectorAll('[data-catalog-item]:not([hidden])').length"),0);
+  assert.ok(await run("!document.querySelector('#empty-catalog').hidden"));
+  await run("document.querySelector('#clear-search').click();document.querySelector('[data-category=all]').click()");
+  assert.equal(await run("document.querySelectorAll('[data-catalog-item]:not([hidden])').length"),9);
+  assert.ok(await run("document.querySelector('#empty-catalog').hidden"));
+  assert.ok(await run("Array.from(document.querySelectorAll('.catalog-filters button')).every(b=>b.getBoundingClientRect().height>=44)"));
   await call("Page.navigate",{url:origin+"/arcade/#blackjack"});
   await until(()=>run("document.readyState==='complete'&&!!window.ArcadeEngine&&document.querySelector('#actions button')!==null"));
   assert.equal(await run("document.title"),"OrbitVale Bet | Arcade gratuito");
@@ -59,6 +76,14 @@ test("arcade: desktop and mobile navigation, six interactive games, no browser e
   await until(()=>run("document.readyState==='complete'&&document.querySelector('.top')!==null"));
   assert.ok(await run("document.documentElement.scrollWidth<=390"),"mobile lobby must not overflow");
   assert.ok(await run("document.querySelector('.top .mode-label').getBoundingClientRect().right<=390"),"free-play status must remain visible");
+  assert.equal(await run("getComputedStyle(document.querySelector('.mobile-nav')).display"),"grid");
+  assert.ok(await run("Array.from(document.querySelectorAll('.mobile-nav a')).every(a=>a.getBoundingClientRect().height>=44)"));
+  for(const width of [320,360,768,1024,1440]){
+   await call("Emulation.setDeviceMetricsOverride",{width,height:900,deviceScaleFactor:1,mobile:width<761});
+   await pause(80);
+   assert.ok(await run("document.documentElement.scrollWidth<= "+width),"lobby overflow at "+width);
+   assert.ok(await run("document.querySelector('.top .mode-label').getBoundingClientRect().right<= "+width),"free-play status visible at "+width);
+  }
   assert.deepEqual(errors,[]);
  }finally{
   if(socket)socket.close();if(browser&&!browser.killed)browser.kill();
