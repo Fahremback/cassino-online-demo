@@ -9,8 +9,14 @@ const games = {
 function uniform(size,random=()=>crypto.getRandomValues(new Uint32Array(1))[0]){
  if(!Number.isInteger(size)||size<1||size>4294967296)throw new RangeError("Tamanho inválido");
  const limit=4294967296-4294967296%size;
- let n;do{n=random()}while(n>=limit);
+ let n;do{n=random();if(!Number.isInteger(n)||n<0||n>=4294967296)throw new RangeError("Amostra inválida")}while(n>=limit);
  return n%size;
+}
+function theoreticalOdds(key,choice){
+ if(!Object.hasOwn(games,key)||!games[key].choices.some(([value])=>value===choice))throw new RangeError("Escolha inválida");
+ const g=games[key];let wins=0;
+ for(let n=0;n<g.size;n++)wins+=Number(g.resolve(n,choice).win);
+ return {wins,total:g.size,probability:wins/g.size,expectedDelta:(2*wins-g.size)/g.size};
 }
 function simulate(game,choice,stake,balance,random){
  if(!Object.hasOwn(games,game)||!Number.isSafeInteger(balance)||balance<0||!Number.isSafeInteger(stake)||stake<1||stake>balance||stake>1000)throw new RangeError("Créditos inválidos");
@@ -20,13 +26,21 @@ function simulate(game,choice,stake,balance,random){
  if(!Number.isSafeInteger(balance+delta))throw new RangeError("Limite da sessão");
  return {...result,delta,balance:balance+delta};
 }
-if(typeof module!=="undefined")module.exports={games,uniform,simulate};
+if(typeof module!=="undefined")module.exports={games,uniform,simulate,theoreticalOdds};
 if(typeof document!=="undefined"){
  const $=id=>document.getElementById(id);
  const format=n=>n.toLocaleString("pt-BR");
- let balance=START,game="dice",history=[];
+ let balance=START,game="dice",history=[],rounds=0;
+ function renderOdds(){
+  const odds=theoreticalOdds(game,$("choice").value);
+  const pct=n=>new Intl.NumberFormat("pt-BR",{style:"percent",maximumFractionDigits:2}).format(n);
+  $("odds-text").textContent=odds.wins+" de "+odds.total+" resultados ("+pct(odds.probability)+") correspondem à escolha.";
+  $("odds-expected").textContent=odds.expectedDelta===0?"Variação média teórica: zero.":"Variação média teórica: −"+pct(-odds.expectedDelta)+" dos créditos da rodada.";
+ }
  function render(){
   $("balance").textContent=format(balance);
+  $("session-rounds").textContent=format(rounds);
+  $("session-net").textContent=(balance>START?"+":"")+format(balance-START);
   $("play").disabled=balance===0;
   $("stake").max=Math.min(balance,1000);
   const table=$("history");table.replaceChildren();
@@ -36,15 +50,17 @@ if(typeof document!=="undefined"){
  function selectGame(key){
   game=key;const g=games[key];$("game-title").textContent=g.title;$("description").textContent=g.description;
   $("choice").replaceChildren(...g.choices.map(([value,label])=>new Option(label,value)));
+  renderOdds();
   document.querySelectorAll("[data-game]").forEach(el=>{el.classList.toggle(el.classList.contains("nav")?"active":"selected",el.dataset.game===key);el.setAttribute("aria-pressed",String(el.dataset.game===key))});
   $("error").textContent="";$("result").textContent="—";$("status").textContent="Nenhuma rodada neste jogo.";
  }
  document.querySelectorAll("[data-game]").forEach(el=>el.addEventListener("click",()=>selectGame(el.dataset.game)));
+ $("choice").addEventListener("change",renderOdds);
  $("play").addEventListener("click",()=>{
   $("error").textContent="";
-  try{const r=simulate(game,$("choice").value,$("stake").valueAsNumber,balance);balance=r.balance;$("result").textContent=r.label;$("status").textContent=(r.win?"+":"")+format(r.delta)+" créditos fictícios";history.unshift({...r,game:games[game].title});history=history.slice(0,30);render();}
+  try{const r=simulate(game,$("choice").value,$("stake").valueAsNumber,balance);balance=r.balance;rounds++;$("result").textContent=r.label;$("status").textContent=(r.win?"+":"")+format(r.delta)+" créditos fictícios";history.unshift({...r,game:games[game].title});history=history.slice(0,30);render();}
   catch{ $("error").textContent="Informe um número inteiro entre 1 e seu saldo, limitado a 1.000."; }
  });
- $("reset").addEventListener("click",()=>{balance=START;history=[];$("stake").value=10;selectGame(game);render()});
+ $("reset").addEventListener("click",()=>{balance=START;history=[];rounds=0;$("stake").value=10;selectGame(game);render()});
  selectGame(game);render();
 }
