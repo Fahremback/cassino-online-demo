@@ -24,7 +24,7 @@ function simulate(game,choice,stake,balance,random){
  const result=g.resolve(uniform(g.size,random),choice);
  const delta=result.win?stake:-stake;
  if(!Number.isSafeInteger(balance+delta))throw new RangeError("Limite da sessão");
- return {...result,delta,balance:balance+delta};
+ return {...result,outcome:result.label,delta,balance:balance+delta};
 }
 if(typeof module!=="undefined")module.exports={games,uniform,simulate,theoreticalOdds};
 if(typeof document!=="undefined"){
@@ -36,6 +36,24 @@ if(typeof document!=="undefined"){
   const pct=n=>new Intl.NumberFormat("pt-BR",{style:"percent",maximumFractionDigits:2}).format(n);
   $("odds-text").textContent=odds.wins+" de "+odds.total+" resultados ("+pct(odds.probability)+") correspondem à escolha.";
   $("odds-expected").textContent=odds.expectedDelta===0?"Variação média teórica: zero.":"Variação média teórica: −"+pct(-odds.expectedDelta)+" dos créditos da rodada.";
+ }
+ function renderOutcome(label){
+  const symbol=$("outcome-symbol");
+  symbol.className="outcome-symbol";
+  symbol.replaceChildren();
+  if(!label){symbol.hidden=true;return;}
+  symbol.hidden=false;
+  if(game==="dice"){
+   symbol.textContent=["⚀","⚁","⚂","⚃","⚄","⚅"][Number(label)-1];
+   symbol.classList.add("outcome-die");
+  }else if(game==="roulette"){
+   const number=Number(label.split(" · ")[0]);
+   symbol.textContent=String(number);
+   symbol.classList.add("outcome-number",number===0?"number-zero":RED.has(number)?"number-red":"number-black");
+  }else{
+   symbol.textContent=label==="Cara"?"C":"K";
+   symbol.classList.add("outcome-coin",label==="Cara"?"coin-heads":"coin-tails");
+  }
  }
  function render(){
   $("balance").textContent=format(balance);
@@ -52,13 +70,13 @@ if(typeof document!=="undefined"){
   $("choice").replaceChildren(...g.choices.map(([value,label])=>new Option(label,value)));
   renderOdds();
   document.querySelectorAll("[data-game]").forEach(el=>{el.classList.toggle(el.classList.contains("nav")?"active":"selected",el.dataset.game===key);el.setAttribute("aria-pressed",String(el.dataset.game===key))});
-  $("error").textContent="";$("result").textContent="—";$("status").textContent="Nenhuma rodada neste jogo.";
+  $("error").textContent="";$("result").textContent="—";$("status").textContent="Nenhuma rodada neste jogo.";renderOutcome(null);
  }
  document.querySelectorAll("[data-game]").forEach(el=>el.addEventListener("click",()=>selectGame(el.dataset.game)));
  $("choice").addEventListener("change",renderOdds);
  $("play").addEventListener("click",()=>{
   $("error").textContent="";
-  try{const r=simulate(game,$("choice").value,$("stake").valueAsNumber,balance);balance=r.balance;rounds++;$("result").textContent=r.label;$("status").textContent=(r.win?"+":"")+format(r.delta)+" créditos fictícios";history.unshift({...r,game:games[game].title});history=history.slice(0,30);render();}
+  try{const r=simulate(game,$("choice").value,$("stake").valueAsNumber,balance);balance=r.balance;rounds++;$("result").textContent=r.label;renderOutcome(r.outcome);$("status").textContent=(r.win?"+":"")+format(r.delta)+" créditos fictícios";history.unshift({...r,game:games[game].title});history=history.slice(0,30);render();}
   catch{ $("error").textContent="Informe um número inteiro entre 1 e seu saldo, limitado a 1.000."; }
  });
  $("reset").addEventListener("click",()=>{balance=START;history=[];rounds=0;$("stake").value=10;selectGame(game);render()});

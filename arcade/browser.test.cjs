@@ -39,6 +39,8 @@ test("arcade: desktop and mobile navigation, six interactive games, no browser e
   const links=await run("Array.from(document.querySelectorAll('.arcade-cards a'),a=>a.getAttribute('href'))");
   assert.deepEqual(links,["arcade/#blackjack","arcade/#baccarat","arcade/#andar","arcade/#keno","arcade/#plinko","arcade/#slots"]);
   assert.equal(await run("document.querySelectorAll('.arcade-cover-img').length"),6);
+  assert.equal(await run("document.querySelectorAll('.original-cover-img').length"),3);
+  await until(()=>run("Array.from(document.querySelectorAll('.original-cover-img')).every(img=>img.complete&&img.naturalWidth>0)"));
   await until(()=>run("Array.from(document.querySelectorAll('.arcade-cover-img')).every(img=>img.complete&&img.naturalWidth>0)"));
   assert.equal(await run("document.querySelectorAll('[data-catalog-item]:not([hidden])').length"),9);
   await run("document.querySelector('[data-category=cards]').click()");
@@ -65,11 +67,14 @@ test("arcade: desktop and mobile navigation, six interactive games, no browser e
    await run("document.querySelector('#play').click()");
    assert.equal(await run("Number(document.querySelector('#session-rounds').textContent)"),previous+1);
    assert.notEqual(await run("document.querySelector('#result').textContent"),"—");
+   assert.ok(await run("!document.querySelector('#outcome-symbol').hidden&&document.querySelector('#outcome-symbol').textContent.length>0"));
+   assert.ok(await run("document.querySelector('#outcome-symbol').classList.contains('outcome-"+(key==="dice"?"die":key==="roulette"?"number":"coin")+"')"));
   }
   await run("document.querySelector('#reset').click()");
   assert.equal(await run("document.querySelector('#session-rounds').textContent"),"0");
   assert.equal(await run("document.querySelector('#session-net').textContent"),"0");
   assert.equal(await run("document.querySelector('#history').textContent"),"Nenhuma rodada.");
+  assert.ok(await run("document.querySelector('#outcome-symbol').hidden"));
   await call("Page.navigate",{url:origin+"/arcade/#blackjack"});
   await until(()=>run("document.readyState==='complete'&&!!window.ArcadeEngine&&document.querySelector('#actions button')!==null"));
   assert.equal(await run("document.title"),"OrbitVale Bet | Arcade gratuito");
