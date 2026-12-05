@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>ORBIT | Laboratório de jogos</title><link rel="stylesheet" href="styles.css"><script src="app.js" defer></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="./" aria-label="Orbit início"><span class="mark">O</span> ORBIT<span class="dot">.</span></a><span class="pill">AMBIENTE DEMO</span><div class="wallet"><small>CRÉDITOS FICTÍCIOS</small><strong id="balance">1.000</strong></div></header>
+<div class="layout"><aside><div class="section-label">LABORATÓRIO</div><nav><button data-game="dice" class="nav active">Dados</button><button data-game="roulette" class="nav">Roleta</button><button data-game="coin" class="nav">Cara ou coroa</button></nav><div class="notice">18+ · Simulação experimental. Créditos sem valor monetário e não resgatáveis.</div></aside>
+<main><section class="hero"><div><div class="eyebrow">ORBIT / LAB</div><h1>O jogo começa aqui.</h1><p>Explore a interface de teste e simule resultados com créditos virtuais.</p></div><div class="hero-art" aria-hidden="true"><span>✦</span><b>01</b><i>LAB</i></div></section>
+<div class="section-head"><h2>Jogos de demonstração</h2><button class="link" id="reset">Reiniciar sessão</button></div>
+<section class="cards" aria-label="Jogos"><button class="game-card selected" data-game="dice"><span class="art dice">⚄</span><strong>Dados</strong><small>Chance: 50%</small></button><button class="game-card" data-game="roulette"><span class="art roulette">◉</span><strong>Roleta</strong><small>Chance: 18/37</small></button><button class="game-card" data-game="coin"><span class="art coin">◐</span><strong>Cara ou coroa</strong><small>Chance: 50%</small></button></section>
+<section class="play"><div class="controls"><div class="eyebrow">MODO SIMULAÇÃO</div><h2 id="game-title">Dados</h2><p id="description"></p><label for="choice">Escolha</label><select id="choice"></select><label for="stake">Créditos da rodada</label><input id="stake" type="number" min="1" max="1000" value="10" step="1" inputmode="numeric"><button id="play" class="primary">Simular rodada</button><p id="error" role="alert"></p></div><div class="stage" aria-live="polite"><small>RESULTADO</small><div id="result" class="result">—</div><p id="status">Nenhuma rodada simulada.</p></div></section>
+<section class="history"><h2>Histórico da sessão</h2><div class="table-wrap"><table><thead><tr><th>Jogo</th><th>Resultado</th><th>Créditos</th></tr></thead><tbody id="history"><tr><td colspan="3">Nenhuma rodada.</td></tr></tbody></table></div></section></main></div>
+<footer>ORBIT LAB · Protótipo de interface · Sem depósitos, saques, cadastro ou apostas reais.</footer>
+</body></html>

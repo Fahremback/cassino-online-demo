@@ -1,0 +1,50 @@
+"use strict";
+const START = 1000;
+const RED = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+const games = {
+ dice:{title:"Dados",description:"Escolha par ou ímpar. Um dado de seis faces determina o resultado.",choices:[["even","Par"],["odd","Ímpar"]],size:6,resolve:(n,c)=>({label:String(n+1),win:(n+1)%2===(c==="even"?0:1)})},
+ roulette:{title:"Roleta",description:"Escolha vermelho ou preto. O zero não pertence a nenhuma das cores.",choices:[["red","Vermelho"],["black","Preto"]],size:37,resolve:(n,c)=>({label:n===0?"0":n+" · "+(RED.has(n)?"Vermelho":"Preto"),win:n!==0&&(RED.has(n)?c==="red":c==="black")})},
+ coin:{title:"Cara ou coroa",description:"Escolha um lado da moeda. Ambos têm a mesma probabilidade.",choices:[["heads","Cara"],["tails","Coroa"]],size:2,resolve:(n,c)=>({label:n===0?"Cara":"Coroa",win:n===(c==="heads"?0:1)})}
+};
+function uniform(size,random=()=>crypto.getRandomValues(new Uint32Array(1))[0]){
+ if(!Number.isInteger(size)||size<1||size>4294967296)throw new RangeError("Tamanho inválido");
+ const limit=4294967296-4294967296%size;
+ let n;do{n=random()}while(n>=limit);
+ return n%size;
+}
+function simulate(game,choice,stake,balance,random){
+ if(!Object.hasOwn(games,game)||!Number.isSafeInteger(balance)||balance<0||!Number.isSafeInteger(stake)||stake<1||stake>balance||stake>1000)throw new RangeError("Créditos inválidos");
+ const g=games[game];if(!g.choices.some(([key])=>key===choice))throw new RangeError("Escolha inválida");
+ const result=g.resolve(uniform(g.size,random),choice);
+ const delta=result.win?stake:-stake;
+ if(!Number.isSafeInteger(balance+delta))throw new RangeError("Limite da sessão");
+ return {...result,delta,balance:balance+delta};
+}
+if(typeof module!=="undefined")module.exports={games,uniform,simulate};
+if(typeof document!=="undefined"){
+ const $=id=>document.getElementById(id);
+ const format=n=>n.toLocaleString("pt-BR");
+ let balance=START,game="dice",history=[];
+ function render(){
+  $("balance").textContent=format(balance);
+  $("play").disabled=balance===0;
+  $("stake").max=Math.min(balance,1000);
+  const table=$("history");table.replaceChildren();
+  if(!history.length){const tr=table.insertRow();const td=tr.insertCell();td.colSpan=3;td.textContent="Nenhuma rodada."}
+  for(const row of history){const tr=table.insertRow();for(const item of [row.game,row.label,(row.delta>0?"+":"")+format(row.delta)])tr.insertCell().textContent=item;}
+ }
+ function selectGame(key){
+  game=key;const g=games[key];$("game-title").textContent=g.title;$("description").textContent=g.description;
+  $("choice").replaceChildren(...g.choices.map(([value,label])=>new Option(label,value)));
+  document.querySelectorAll("[data-game]").forEach(el=>{el.classList.toggle(el.classList.contains("nav")?"active":"selected",el.dataset.game===key);el.setAttribute("aria-pressed",String(el.dataset.game===key))});
+  $("error").textContent="";$("result").textContent="—";$("status").textContent="Nenhuma rodada neste jogo.";
+ }
+ document.querySelectorAll("[data-game]").forEach(el=>el.addEventListener("click",()=>selectGame(el.dataset.game)));
+ $("play").addEventListener("click",()=>{
+  $("error").textContent="";
+  try{const r=simulate(game,$("choice").value,$("stake").valueAsNumber,balance);balance=r.balance;$("result").textContent=r.label;$("status").textContent=(r.win?"+":"")+format(r.delta)+" créditos fictícios";history.unshift({...r,game:games[game].title});history=history.slice(0,30);render();}
+  catch{ $("error").textContent="Informe um número inteiro entre 1 e seu saldo, limitado a 1.000."; }
+ });
+ $("reset").addEventListener("click",()=>{balance=START;history=[];$("stake").value=10;selectGame(game);render()});
+ selectGame(game);render();
+}

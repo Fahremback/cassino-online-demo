@@ -1,0 +1,4 @@
+const assert=require("node:assert/strict");const{uniform,simulate,games}=require("./app.js");
+for(const [key,g] of Object.entries(games))for(const [choice] of g.choices){let wins=0;for(let i=0;i<g.size;i++){const r=simulate(key,choice,10,100,()=>i);assert.equal(r.balance,100+r.delta);assert.ok(r.balance>=0);wins+=Number(r.win);}assert.equal(wins,key==="roulette"?18:key==="dice"?3:1);}
+for(const bad of [0,-1,1.2,NaN,101,Infinity])assert.throws(()=>simulate("dice","even",bad,100,()=>0));
+assert.throws(()=>simulate("dice","bogus",10,100,()=>0));assert.throws(()=>simulate("bad","even",10,100,()=>0));assert.equal(simulate("coin","tails",100,100,()=>0).balance,0);const nums=[4294967295,42];assert.equal(uniform(37,()=>nums.shift()),5);console.log("PASS: resultados exaustivos, saldos, entradas e amostragem sem viés.");
