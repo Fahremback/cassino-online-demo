@@ -49,3 +49,8 @@ header .back{margin-left:0}
 .poker-hand{gap:10px;padding-block:10px 30px}
 .poker-card[aria-pressed=true]{background:#d2e7dd}
 @media(max-width:480px){.hand{padding:9px 8px}.hand .cards{gap:6px}.card{width:54px;height:78px;min-height:78px}.card-corner{left:4px;top:4px}.card-corner-bottom{left:auto;top:auto;right:4px;bottom:4px}.card-rank{font-size:13px}.card-mini-suit{font-size:10px}.card .card-suit{font-size:27px}.card-back-emblem{width:29px;height:29px;font-size:15px}.poker-hand{gap:6px}.poker-card{width:40px;height:64px;min-height:64px}.poker-card .card-rank{font-size:11px}.poker-card .card-mini-suit{font-size:8px}.poker-card .card-suit{font-size:22px}.poker-card .card-corner{left:3px;top:3px}.poker-card .card-corner-bottom{left:auto;top:auto;right:3px;bottom:3px}}
+
+/* Local Matter.js experiment; fixed simulation coordinates, responsive display. */
+.plinko-canvas{display:block;width:min(100%,480px);height:auto;aspect-ratio:15/16;max-width:100%;margin:0 auto;border:1px solid #587084;border-radius:12px;background:#132439}
+.plinko-note{color:#aebfd2;text-align:center;font-size:12px;margin:10px 0 0}
+.board:has(.plinko-canvas){padding:12px;background:#132439}

@@ -85,6 +85,11 @@ test("arcade: desktop and mobile navigation, twelve interactive games, no browse
   for(const key of ["blackjack","baccarat","andar","keno","plinko","slots","poker","highlow","triple"]){
    await run("location.hash="+JSON.stringify(key));
    await until(()=>run("document.querySelector('[data-game="+key+"]')?.getAttribute('aria-pressed')==='true'"));
+   if(key==="plinko"){
+    assert.equal(await run("Matter.version"),"0.19.0");
+    assert.equal(await run("document.querySelector('.plinko-canvas').width"),600);
+    await call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+   }
    if(key==="keno"){
     await run("document.querySelector('.number-grid button').focus();document.activeElement.click()");
     assert.equal(await run("document.activeElement.dataset.number"),"1");
@@ -92,6 +97,15 @@ test("arcade: desktop and mobile navigation, twelve interactive games, no browse
     assert.ok(await run("Array.from(document.querySelectorAll('.number-grid button')).every(b=>b.getBoundingClientRect().height>=44)"));
    }
    await run("document.querySelector('#actions button').click()");
+   if(key==="plinko"){
+    assert.ok(await run("/compartimento [1-9][0-9]? de 10|ficou presa/.test(document.querySelector('#result').textContent)"));
+    assert.equal(await run("document.querySelector('#actions button').disabled"),false);
+    await call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"no-preference"}]});
+    await run("document.querySelector('#actions button').click()");
+    assert.equal(await run("document.querySelector('#actions button').disabled"),true);
+    await until(()=>run("!document.querySelector('#actions button').disabled"),20000);
+    assert.ok(await run("/compartimento [1-9][0-9]? de 10|ficou presa/.test(document.querySelector('#result').textContent)"));
+   }
    if(key==="blackjack")await run("document.querySelector('#actions button:last-child').click()");
    if(key==="poker"){
     assert.equal(await run("document.querySelectorAll('.poker-card').length"),5);
@@ -139,6 +153,9 @@ test("arcade: desktop and mobile navigation, twelve interactive games, no browse
    await run("location.hash="+JSON.stringify(key));
    await until(()=>run("document.querySelector('[data-game="+key+"]')?.getAttribute('aria-pressed')==='true'"));
    assert.ok(await run("document.documentElement.scrollWidth<=320"),"arcade overflow at 320: "+key);
+   if(key==="plinko"){
+    assert.ok(await run("document.querySelector('.plinko-canvas').getBoundingClientRect().right<=320"));
+   }
    if(key==="poker"){
     await run("document.querySelector('#actions button').click()");
     assert.equal(await run("document.querySelectorAll('.poker-card .card-face').length"),5);

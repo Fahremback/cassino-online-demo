@@ -1,7 +1,7 @@
 "use strict";
 const E=globalThis.ArcadeEngine;
 const $=id=>document.getElementById(id);
-const games={blackjack:['Blackjack','Aproxime-se de 21 sem ultrapassar. O ás pode valer 1 ou 11. Um ás e uma carta de valor 10 formam um blackjack natural; a banca para em 17, inclusive com ás. Nesta versão não há divisão de mãos, apostas ou seguros.'],baccarat:['Baccarat','As mãos recebem cartas segundo as regras de Punto Banco. Observe qual se aproxima mais de 9. Esta versão usa um baralho por rodada.'],andar:['Andar Bahar','As cartas são distribuídas alternadamente até encontrar o mesmo valor da carta inicial.'],keno:['Keno','Selecione de 1 a 10 números. O sorteio retira 10 números distintos entre 1 e 40.'],plinko:['Plinko','Cada linha desvia a peça à esquerda ou direita com probabilidade de 50%. Observe a posição final.'],slots:['Slots','Cinco símbolos independentes são sorteados. Observe quantos símbolos iguais aparecem consecutivamente.']};
+const games={blackjack:['Blackjack','Aproxime-se de 21 sem ultrapassar. O ás pode valer 1 ou 11. Um ás e uma carta de valor 10 formam um blackjack natural; a banca para em 17, inclusive com ás. Nesta versão não há divisão de mãos, apostas ou seguros.'],baccarat:['Baccarat','As mãos recebem cartas segundo as regras de Punto Banco. Observe qual se aproxima mais de 9. Esta versão usa um baralho por rodada.'],andar:['Andar Bahar','As cartas são distribuídas alternadamente até encontrar o mesmo valor da carta inicial.'],keno:['Keno','Selecione de 1 a 10 números. O sorteio retira 10 números distintos entre 1 e 40.'],plinko:['Plinko','Observe a queda e as colisões simuladas por um motor de física 2D. A posição depende da trajetória; não há apostas, multiplicadores ou prêmios.'],slots:['Slots','Cinco símbolos independentes são sorteados. Observe quantos símbolos iguais aparecem consecutivamente.']};
 Object.assign(games,{
  poker:['Poker de cinco cartas','Receba cinco cartas, escolha as que deseja trocar e confira a classificação da mão final. Uma troca por rodada, sem apostas.'],
  highlow:['High-Low','Compare o valor de duas cartas. O ás é o maior valor e os naipes não interferem na comparação.'],
@@ -9,7 +9,8 @@ Object.assign(games,{
 });
 let current='blackjack',shoe=[],player=[],dealer=[],active=false,picks=new Set();
 function element(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;}
-function clear(){ $('board').replaceChildren();$('actions').replaceChildren();$('result').textContent='';}
+let plinkoCleanup=null;
+function clear(){if(plinkoCleanup){plinkoCleanup();plinkoCleanup=null;}$('board').replaceChildren();$('actions').replaceChildren();$('result').textContent='';}
 function action(label,fn,disabled=false){const b=element('button','',label);b.type='button';b.disabled=disabled;b.addEventListener('click',()=>{if(globalThis.OrbitValeSession&&!globalThis.OrbitValeSession.canPlay())return;const restore=document.activeElement===b;fn();if(restore&&!b.isConnected){const buttons=[...$('actions').querySelectorAll('button:not(:disabled)')];(buttons.find(next=>next.textContent===label)||buttons[0])?.focus({preventScroll:true});}});$('actions').append(b);return b;}
 function say(s){$('result').textContent=s;}
 function cardFace(el,c){
@@ -40,7 +41,79 @@ function finish(){if(!active)return;while(E.handScore(player)<=21&&E.handScore(d
 function baccaratPlay(){clear();const r=E.baccarat();hand('Jogador · '+r.ps,r.p);hand('Banca · '+r.bs,r.b);say('Resultado: '+r.winner);action('Distribuir novamente',baccaratPlay);}
 function andarPlay(){clear();const r=E.andarBahar();hand('Carta inicial',[r.joker]);hand('Andar',r.piles[0]);hand('Bahar',r.piles[1]);say(r.winner+' encontrou o valor após '+r.count+' cartas.');action('Nova distribuição',andarPlay);}
 function kenoRender(result=null,focusNumber=null){clear();const grid=element('div','number-grid');grid.setAttribute('role','group');grid.setAttribute('aria-label','Escolha de números');for(let n=1;n<=40;n++){const b=element('button','',String(n));b.type='button';b.dataset.number=String(n);b.setAttribute('aria-pressed',String(picks.has(n)));const drawn=result?.drawn.includes(n);b.setAttribute('aria-label',String(n)+(drawn?(picks.has(n)?', acerto':', sorteado'):''));if(drawn)b.classList.add(picks.has(n)?'hit':'drawn');b.addEventListener('click',()=>{const restore=document.activeElement===b;if(picks.has(n))picks.delete(n);else if(picks.size<10)picks.add(n);kenoRender(null,restore?n:null);});grid.append(b);} $('board').append(grid);action('Sortear',()=>kenoRender(E.keno([...picks])),picks.size===0);action('Limpar seleção',()=>{picks.clear();kenoRender();});const expected=(picks.size/4).toLocaleString('pt-BR');say(result?result.hits+' acertos em '+picks.size+' escolhas. Sorteio: '+result.drawn.join(', ')+'. Média teórica de acertos: '+expected+'.':picks.size+' de 10 selecionados. Cada número tem 25% de chance de ser sorteado.');if(focusNumber!==null)grid.querySelector('[data-number="'+focusNumber+'"]')?.focus({preventScroll:true});}
-function plinkoRender(run=false){clear();const r=run?E.plinko(10):null;const box=element('div','peg-board');let index=0;for(let row=0;row<=10;row++){if(row>0&&r)index+=r.path[row-1];const line=element('div','peg-row');for(let i=0;i<=row;i++)line.append(element('span','peg'+(r&&i===index?' on':'')));box.append(line);}const bins=element('div','bins');for(let i=0;i<=10;i++)bins.append(element('span','bin'+(r&&i===r.bin?' on':''),i));box.append(bins);$('board').append(box);action('Soltar peça',()=>plinkoRender(true));say(r?'Posição '+r.bin+' de 10. Desvios à direita: '+r.bin+'.':'Solte uma peça para observar a trajetória.');}
+function plinkoRender(){
+ clear();
+ const P=globalThis.PlPhysics;
+ const canvas=element('canvas','plinko-canvas');
+ canvas.width=P.W;canvas.height=P.H;
+ canvas.setAttribute('role','img');
+ canvas.setAttribute('aria-label','Tabuleiro físico com nove linhas de pinos e dez compartimentos numerados.');
+ const context=canvas.getContext('2d');
+ $('board').append(canvas);
+ const note=element('p','plinko-note','Modelo físico de colisões · 10 compartimentos · sem prêmios.');
+ $('board').append(note);
+ let state=P.create(),frame=0,last=0,elapsed=0;
+ const available=()=>!globalThis.OrbitValeSession||globalThis.OrbitValeSession.canPlay();
+ function draw(){
+  const c=context;
+  c.clearRect(0,0,P.W,P.H);
+  c.fillStyle='#132439';c.fillRect(0,0,P.W,P.H);
+  c.fillStyle='#263b50';
+  for(const p of state.pegs){
+   c.beginPath();c.arc(p.position.x,p.position.y,7,0,Math.PI*2);c.fill();
+   c.fillStyle='#b2c3d2';c.beginPath();c.arc(p.position.x,p.position.y,4,0,Math.PI*2);c.fill();c.fillStyle='#263b50';
+  }
+  for(let i=0;i<P.SLOTS;i++){
+   const x=i*P.SPACING+4;
+   c.fillStyle=state.bin===i+1?'#527b78':'#20344a';c.fillRect(x,P.H-95,P.SPACING-8,87);
+   c.fillStyle='#edf4f8';c.textAlign='center';c.font='600 19px system-ui';c.fillText(String(i+1),x+(P.SPACING-8)/2,P.H-16);
+  }
+  c.strokeStyle='#8198a7';c.lineWidth=2;
+  for(let i=1;i<P.SLOTS;i++){c.beginPath();c.moveTo(i*P.SPACING,P.H-96);c.lineTo(i*P.SPACING,P.H);c.stroke();}
+  if(state.trail.length>1){
+   c.beginPath();c.strokeStyle='#b2d8db88';c.lineWidth=2;
+   state.trail.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke();
+  }
+  const ball=state.ball?state.ball.position:{x:P.W/2,y:21};
+  const gradient=c.createRadialGradient(ball.x-3,ball.y-3,1,ball.x,ball.y,10);
+  gradient.addColorStop(0,'#f1f7f5');gradient.addColorStop(1,'#6c9997');
+  c.fillStyle=gradient;c.beginPath();c.arc(ball.x,ball.y,9,0,Math.PI*2);c.fill();
+ }
+ function stop(){
+  cancelAnimationFrame(frame);frame=0;
+  if(state.status==='running'){state=P.create();draw();canvas.setAttribute('aria-label','Experimento interrompido.');say('Experimento interrompido.');}
+  button.disabled=false;
+ }
+ function complete(){
+  frame=0;button.disabled=false;draw();
+  say(state.status==='landed'?'A peça chegou ao compartimento '+state.bin+' de '+P.SLOTS+'.':'A peça ficou presa. Não foi registrado um resultado.');
+  canvas.setAttribute('aria-label',state.status==='landed'?'A peça chegou ao compartimento '+state.bin+'.':'A peça ficou presa sem alcançar um compartimento.');
+ }
+ function tick(now){
+  if(!available()||!canvas.isConnected){stop();return;}
+  if(!last)last=now;
+  elapsed+=Math.min(now-last,100);last=now;
+  while(elapsed>=P.DT&&state.status==='running'){P.step(state);elapsed-=P.DT;}
+  draw();
+  if(state.status==='running')frame=requestAnimationFrame(tick);else complete();
+ }
+ function launch(){
+  if(state.status==='running'||!available())return;
+  const random=crypto.getRandomValues(new Uint32Array(1))[0]/4294967295;
+  state=P.launch(P.create(),random*36-18);
+  button.disabled=true;last=0;elapsed=0;
+  canvas.setAttribute('aria-label','Peça em movimento no tabuleiro de colisões.');
+  say('A peça está em movimento.');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+   while(state.status==='running')P.step(state);
+   complete();return;
+  }
+  frame=requestAnimationFrame(tick);
+ }
+ const button=action('Soltar peça',launch);
+ plinkoCleanup=()=>{cancelAnimationFrame(frame);frame=0;};
+ draw();say('Solte uma peça para observar as colisões e a posição final.');
+}
 function slotsRender(run=false){clear();const a=run?E.reels():['♛','◆','7','♣','★'];const row=element('div','reels');for(const v of a)row.append(element('span','reel',v));$('board').append(row);action('Sortear símbolos',()=>slotsRender(true));if(run){let streak=1,max=1;for(let i=1;i<a.length;i++){streak=a[i]===a[i-1]?streak+1:1;max=Math.max(max,streak);}say('Maior sequência de símbolos iguais: '+max+'.');}else say('Cada posição é sorteada independentemente.');}
 const pokerLabels={royal:'Royal flush','straight-flush':'Straight flush',four:'Quadra','full-house':'Full house',flush:'Flush',straight:'Sequência',three:'Trinca','two-pair':'Dois pares',pair:'Um par','high-card':'Carta alta'};
 let pokerCards=[],pokerShoe=[],pokerPicks=new Set(),pokerDone=false,comparisonCard=null;
