@@ -12,7 +12,28 @@ function element(tag,cls,txt){const el=document.createElement(tag);if(cls)el.cla
 function clear(){ $('board').replaceChildren();$('actions').replaceChildren();$('result').textContent='';}
 function action(label,fn,disabled=false){const b=element('button','',label);b.type='button';b.disabled=disabled;b.addEventListener('click',()=>{if(globalThis.OrbitValeSession&&!globalThis.OrbitValeSession.canPlay())return;const restore=document.activeElement===b;fn();if(restore&&!b.isConnected){const buttons=[...$('actions').querySelectorAll('button:not(:disabled)')];(buttons.find(next=>next.textContent===label)||buttons[0])?.focus({preventScroll:true});}});$('actions').append(b);return b;}
 function say(s){$('result').textContent=s;}
-function hand(label,cs,hide=false){const h=element('div','hand');h.append(element('h3','',label));const row=element('div','cards');const suits={'♠':'espadas','♥':'copas','♦':'ouros','♣':'paus'};cs.forEach((c,i)=>{if(hide&&i===1){const el=element('div','card hidden','?');el.setAttribute('role','img');el.setAttribute('aria-label','Carta fechada');row.append(el);return;}const el=element('div','card'+(['♥','♦'].includes(c.suit)?' red':''));el.setAttribute('role','img');el.setAttribute('aria-label',c.rank+' de '+suits[c.suit]);el.append(element('span','',c.rank),element('b','',c.suit));row.append(el);});h.append(row);$('board').append(h);}
+function cardFace(el,c){
+ const top=element('span','card-corner'),bottom=element('span','card-corner card-corner-bottom');
+ for(const corner of [top,bottom]){
+  corner.append(element('span','card-rank',c.rank),element('span','card-mini-suit',c.suit));
+ }
+ const center=element('b','card-suit',c.suit);
+ const art=element('span','card-face');
+ art.setAttribute('aria-hidden','true');art.append(top,center,bottom);el.append(art);
+}
+function hand(label,cs,hide=false){
+ const h=element('div','hand');h.append(element('h3','',label));const row=element('div','cards');
+ const suits={'♠':'espadas','♥':'copas','♦':'ouros','♣':'paus'};
+ cs.forEach((c,i)=>{
+  if(hide&&i===1){
+   const el=element('div','card hidden');el.setAttribute('role','img');el.setAttribute('aria-label','Carta fechada');
+   const back=element('span','card-back-emblem','O');back.setAttribute('aria-hidden','true');el.append(back);row.append(el);return;
+  }
+  const el=element('div','card'+(['♥','♦'].includes(c.suit)?' red':''));
+  el.setAttribute('role','img');el.setAttribute('aria-label',c.rank+' de '+suits[c.suit]);cardFace(el,c);row.append(el);
+ });
+ h.append(row);$('board').append(h);
+}
 function blackjackNew(){const deal=E.blackjackDeal();shoe=deal.remaining;player=deal.player;dealer=deal.dealer;active=!deal.ended;blackjackRender();}
 function blackjackRender(){clear();const score=E.handScore(player);hand('Sua mão · '+score,player);hand(active?'Banca':'Banca · '+E.handScore(dealer),dealer,active);if(!active){const messages={'player-bust':'Você ultrapassou 21.','dealer-bust':'A banca ultrapassou 21.','player-natural':'Blackjack natural na sua mão.','dealer-natural':'Blackjack natural da banca.','push':'Empate.','player':'Sua mão venceu.','dealer':'A banca venceu.'};say(messages[E.blackjackOutcome(player,dealer)]);}action('Nova mão',blackjackNew,active);action('Comprar carta',()=>{if(!active)return;player.push(shoe.pop());if(E.handScore(player)>=21)finish();else blackjackRender();},!active);action('Parar',finish,!active);}
 function finish(){if(!active)return;while(E.handScore(player)<=21&&E.handScore(dealer)<17)dealer.push(shoe.pop());active=false;blackjackRender();}
@@ -34,7 +55,7 @@ function pokerRender(){
  const row=element('div','cards poker-hand');
  const names={'♠':'espadas','♥':'copas','♦':'ouros','♣':'paus'};
  pokerCards.forEach((c,i)=>{
-  const b=element('button','card poker-card'+(['♥','♦'].includes(c.suit)?' red':''));b.type='button';b.dataset.cardIndex=String(i);b.setAttribute('aria-pressed',String(pokerPicks.has(i)));b.setAttribute('aria-label',c.rank+' de '+names[c.suit]+', selecionar para troca');b.append(element('span','',c.rank),element('b','',c.suit));b.addEventListener('click',()=>{
+  const b=element('button','card poker-card'+(['♥','♦'].includes(c.suit)?' red':''));b.type='button';b.dataset.cardIndex=String(i);b.setAttribute('aria-pressed',String(pokerPicks.has(i)));b.setAttribute('aria-label',c.rank+' de '+names[c.suit]+', selecionar para troca');cardFace(b,c);b.addEventListener('click',()=>{
    if(globalThis.OrbitValeSession&&!globalThis.OrbitValeSession.canPlay())return;
    if(pokerPicks.has(i))pokerPicks.delete(i);else pokerPicks.add(i);
    b.setAttribute('aria-pressed',String(pokerPicks.has(i)));say(pokerPicks.size+' de 5 cartas selecionadas. Mão atual: '+pokerLabels[E.classifyPoker(pokerCards)]);

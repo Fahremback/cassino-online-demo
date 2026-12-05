@@ -95,6 +95,9 @@ test("arcade: desktop and mobile navigation, twelve interactive games, no browse
    if(key==="blackjack")await run("document.querySelector('#actions button:last-child').click()");
    if(key==="poker"){
     assert.equal(await run("document.querySelectorAll('.poker-card').length"),5);
+    assert.equal(await run("document.querySelectorAll('.poker-card .card-face[aria-hidden=true]').length"),5);
+    assert.equal(await run("document.querySelectorAll('.poker-card .card-corner').length"),10);
+    assert.ok(await run("Array.from(document.querySelectorAll('.poker-card')).every(card=>card.getAttribute('aria-label')&&card.querySelector('.card-suit').textContent.length>0)"));
     await run("document.querySelector('.poker-card').focus();document.activeElement.click()");
     assert.equal(await run("document.activeElement.getAttribute('aria-pressed')"),"true");
     const originalBoard=await run("document.querySelector('#board').innerHTML");
@@ -136,6 +139,12 @@ test("arcade: desktop and mobile navigation, twelve interactive games, no browse
    await run("location.hash="+JSON.stringify(key));
    await until(()=>run("document.querySelector('[data-game="+key+"]')?.getAttribute('aria-pressed')==='true'"));
    assert.ok(await run("document.documentElement.scrollWidth<=320"),"arcade overflow at 320: "+key);
+   if(key==="poker"){
+    await run("document.querySelector('#actions button').click()");
+    assert.equal(await run("document.querySelectorAll('.poker-card .card-face').length"),5);
+    assert.ok(await run("Array.from(document.querySelectorAll('.poker-card')).every(card=>card.getBoundingClientRect().right<=320)"));
+    assert.ok(await run("document.documentElement.scrollWidth<=320"),"poker hand overflow at 320");
+   }
   }
   await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await call("Page.navigate",{url:origin+"/"});
