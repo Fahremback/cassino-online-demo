@@ -34,11 +34,14 @@ test("arcade: desktop and mobile navigation, six interactive games, no browser e
   await call("Emulation.setDeviceMetricsOverride",{width:1440,height:900,deviceScaleFactor:1,mobile:false});
   await call("Page.navigate",{url:origin+"/"});
   await until(()=>run("document.querySelectorAll('.arcade-cards a').length===6"));
+  assert.equal(await run("document.title"),"OrbitVale Bet | Jogos gratuitos");
+  assert.ok(await run("document.querySelector('.top').innerText.includes('GRATUITO')"));
   const links=await run("Array.from(document.querySelectorAll('.arcade-cards a'),a=>a.getAttribute('href'))");
   assert.deepEqual(links,["arcade/#blackjack","arcade/#baccarat","arcade/#andar","arcade/#keno","arcade/#plinko","arcade/#slots"]);
   assert.equal(await run("document.querySelectorAll('.arcade-cover-img').length"),3);
   await call("Page.navigate",{url:origin+"/arcade/#blackjack"});
   await until(()=>run("document.readyState==='complete'&&!!window.ArcadeEngine&&document.querySelector('#actions button')!==null"));
+  assert.equal(await run("document.title"),"OrbitVale Bet | Arcade gratuito");
   assert.equal(await run("document.querySelectorAll('.tile').length"),6);
   for(const key of ["blackjack","baccarat","andar","keno","plinko","slots"]){
    await run("location.hash="+JSON.stringify(key));
@@ -52,6 +55,10 @@ test("arcade: desktop and mobile navigation, six interactive games, no browser e
   await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await pause(150);
   assert.ok(await run("document.documentElement.scrollWidth<=390"),"mobile must not overflow");
+  await call("Page.navigate",{url:origin+"/"});
+  await until(()=>run("document.readyState==='complete'&&document.querySelector('.top')!==null"));
+  assert.ok(await run("document.documentElement.scrollWidth<=390"),"mobile lobby must not overflow");
+  assert.ok(await run("document.querySelector('.top .mode-label').getBoundingClientRect().right<=390"),"free-play status must remain visible");
   assert.deepEqual(errors,[]);
  }finally{
   if(socket)socket.close();if(browser&&!browser.killed)browser.kill();
