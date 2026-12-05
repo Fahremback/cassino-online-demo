@@ -97,6 +97,17 @@ test("arcade: desktop and mobile navigation, twelve interactive games, no browse
     assert.equal(await run("document.querySelectorAll('.poker-card').length"),5);
     await run("document.querySelector('.poker-card').focus();document.activeElement.click()");
     assert.equal(await run("document.activeElement.getAttribute('aria-pressed')"),"true");
+    const originalBoard=await run("document.querySelector('#board').innerHTML");
+    await run("document.querySelector('.library-link').click()");
+    assert.equal(await run("document.activeElement.id"),"arcade-library-title");
+    assert.equal(await run("location.hash"),"#poker");
+    assert.equal(await run("document.querySelector('#board').innerHTML"),originalBoard);
+    await run("document.querySelector('.tile[data-game=poker]').click()");
+    assert.equal(await run("document.activeElement.id"),"title");
+    assert.equal(await run("document.querySelector('#board').innerHTML"),originalBoard);
+    await run("document.querySelector('.arcade-skip').click()");
+    assert.equal(await run("document.activeElement.id"),"title");
+    assert.equal(await run("document.querySelector('#board').innerHTML"),originalBoard);
     await run("document.querySelector('#actions button').click()");
     assert.equal(await run("document.querySelectorAll('#board .card').length"),5);
     assert.ok(await run("document.querySelector('#result').textContent.includes('Classificação:')"));
