@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270" viewBox="0 0 480 270">
+  <rect width="480" height="270" fill="#26344e"/>
+  <rect x="118" y="26" width="244" height="218" rx="18" fill="#192437" stroke="#526581" stroke-width="2"/>
+  <g fill="#334764" stroke="#617897" stroke-width="1.5">
+    <rect x="139" y="48" width="44" height="44" rx="8"/><rect x="192" y="48" width="44" height="44" rx="8"/>
+    <rect x="245" y="48" width="44" height="44" rx="8"/><rect x="298" y="48" width="44" height="44" rx="8"/>
+    <rect x="139" y="101" width="44" height="44" rx="8"/><rect x="192" y="101" width="44" height="44" rx="8"/>
+    <rect x="245" y="101" width="44" height="44" rx="8"/><rect x="298" y="101" width="44" height="44" rx="8"/>
+    <rect x="139" y="154" width="44" height="44" rx="8"/><rect x="192" y="154" width="44" height="44" rx="8"/>
+    <rect x="245" y="154" width="44" height="44" rx="8"/><rect x="298" y="154" width="44" height="44" rx="8"/>
+  </g>
+  <g fill="#8ddbc2"><rect x="192" y="48" width="44" height="44" rx="8"/><rect x="298" y="101" width="44" height="44" rx="8"/><rect x="245" y="154" width="44" height="44" rx="8"/></g>
+  <g font-family="Arial,sans-serif" font-size="18" text-anchor="middle" font-weight="700" fill="#dbe7f5">
+    <text x="161" y="77">1</text><text x="214" y="77" fill="#193b34">2</text><text x="267" y="77">3</text><text x="320" y="77">4</text>
+    <text x="161" y="130">5</text><text x="214" y="130">6</text><text x="267" y="130">7</text><text x="320" y="130" fill="#193b34">8</text>
+    <text x="161" y="183">9</text><text x="214" y="183">10</text><text x="267" y="183" fill="#193b34">11</text><text x="320" y="183">12</text>
+  </g>
+  <path d="M192 221h96" stroke="#617897" stroke-width="4" stroke-linecap="round"/>
+</svg>
