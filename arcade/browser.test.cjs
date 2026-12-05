@@ -118,6 +118,23 @@ test("arcade: desktop and mobile navigation, six interactive games, no browser e
    assert.ok(await run("document.documentElement.scrollWidth<= "+width),"lobby overflow at "+width);
    assert.ok(await run("document.querySelector('.top .mode-label').getBoundingClientRect().right<= "+width),"free-play status visible at "+width);
   }
+  await run("document.querySelector('#session-pause').click()");
+  assert.ok(await run("document.querySelector('[data-session-play]').inert"));
+  assert.ok(await run("!window.OrbitValeSession.canPlay()"));
+  await run("document.querySelector('#play').click()");
+  assert.equal(await run("document.querySelector('#session-rounds').textContent"),"0");
+  await call("Page.navigate",{url:origin+"/arcade/#slots"});
+  await until(()=>run("document.title==='OrbitVale Bet | Arcade gratuito'&&!!window.OrbitValeSession&&document.querySelector('#actions button')!==null"));
+  assert.ok(await run("document.querySelector('[data-session-play]').inert"));
+  const before=await run("document.querySelector('#result').textContent");
+  await run("document.querySelector('#actions button').click()");
+  assert.equal(await run("document.querySelector('#result').textContent"),before);
+  await run("document.querySelector('#session-end').click()");
+  assert.ok(await run("document.querySelector('#session-state').textContent.includes('encerrada')"));
+  await call("Page.navigate",{url:origin+"/"});
+  await until(()=>run("document.title==='OrbitVale Bet | Jogos gratuitos'&&!!window.OrbitValeSession&&document.querySelector('#session-state').textContent.includes('encerrada')"));
+  assert.ok(await run("document.querySelector('#session-pause').disabled&&document.querySelector('#session-end').disabled"));
+  assert.ok(await run("document.querySelector('[data-session-play]').inert"));
   assert.deepEqual(errors,[]);
  }finally{
   if(socket)socket.close();if(browser&&!browser.killed)browser.kill();

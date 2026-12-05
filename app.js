@@ -75,6 +75,7 @@ if(typeof document!=="undefined"){
  document.querySelectorAll("[data-game]").forEach(el=>el.addEventListener("click",()=>selectGame(el.dataset.game)));
  $("choice").addEventListener("change",renderOdds);
  $("play").addEventListener("click",()=>{
+  if(globalThis.OrbitValeSession&&!globalThis.OrbitValeSession.canPlay())return;
   $("error").textContent="";
   try{const r=simulate(game,$("choice").value,$("stake").valueAsNumber,balance);balance=r.balance;rounds++;$("result").textContent=r.label;renderOutcome(r.outcome);$("status").textContent=(r.win?"+":"")+format(r.delta)+" créditos fictícios";history.unshift({...r,game:games[game].title});history=history.slice(0,30);render();}
   catch{ $("error").textContent="Informe um número inteiro entre 1 e seu saldo, limitado a 1.000."; }
